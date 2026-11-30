@@ -1,0 +1,19 @@
+{
+  "name": "typescript-ai-agent",
+  "version": "1.0.0",
+  "description": "A very simple AI agent in TypeScript, no framework. From welcomedeveloper.com",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx agent.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
