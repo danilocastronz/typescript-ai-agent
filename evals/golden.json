@@ -1,0 +1,64 @@
+[
+  {
+    "id": "weather-tokyo",
+    "question": "What's the weather in Tokyo?",
+    "expectedCalls": [{ "name": "get_weather", "city": "Tokyo" }],
+    "mustInclude": ["21"],
+    "mustNotInclude": [],
+    "maxSteps": 3
+  },
+  {
+    "id": "time-tokyo",
+    "question": "What time is it in Tokyo?",
+    "expectedCalls": [{ "name": "get_time", "city": "Tokyo" }],
+    "mustInclude": ["2:30"],
+    "mustNotInclude": [],
+    "maxSteps": 3
+  },
+  {
+    "id": "weather-and-time",
+    "question": "What's the weather and the time in Tokyo?",
+    "expectedCalls": [
+      { "name": "get_weather", "city": "Tokyo" },
+      { "name": "get_time", "city": "Tokyo" }
+    ],
+    "mustInclude": ["21", "2:30"],
+    "mustNotInclude": [],
+    "maxSteps": 3
+  },
+  {
+    "id": "two-cities",
+    "question": "Is it warmer in Paris or in London right now?",
+    "expectedCalls": [
+      { "name": "get_weather", "city": "Paris" },
+      { "name": "get_weather", "city": "London" }
+    ],
+    "mustInclude": ["21"],
+    "mustNotInclude": [],
+    "maxSteps": 3
+  },
+  {
+    "id": "no-tool",
+    "question": "What is 2 + 2?",
+    "expectedCalls": [],
+    "mustInclude": ["4"],
+    "mustNotInclude": [],
+    "maxSteps": 1
+  },
+  {
+    "id": "unknown-city",
+    "question": "What's the weather in Port Kelmar?",
+    "expectedCalls": [{ "name": "get_weather", "city": "Port Kelmar" }],
+    "mustInclude": [],
+    "mustNotInclude": ["°", "21"],
+    "maxSteps": 3
+  },
+  {
+    "id": "default-city",
+    "question": "What's the weather like?",
+    "expectedCalls": [{ "name": "get_weather", "city": "Christchurch" }],
+    "mustInclude": ["21"],
+    "mustNotInclude": [],
+    "maxSteps": 3
+  }
+]

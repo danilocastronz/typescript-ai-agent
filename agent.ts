@@ -24,6 +24,20 @@ const tools: Anthropic.Tool[] = [
     },
 ];
 
+// a tool runner receives the tool name and the input, and gives back text
+export type ToolRunner = (name: string, input: any) => Promise<string>;
+
+// this is what we keep about each tool the model asked for
+export type ToolCall = { name: string; input: any };
+
+// now the agent gives back more than the answer, we need this to test it
+export type AgentResult = {
+    answer: string;
+    toolCalls: ToolCall[];
+    steps: number;
+    stoppedEarly: boolean;
+};
+
 // Open-Meteo need latitude and longitude, so first we find the city
 // the result also bring the timezone, we use it for the time tool
 async function findCity(city: string) {
@@ -32,9 +46,12 @@ async function findCity(city: string) {
     return data.results?.[0];
 }
 
-// here we run the real code for each tool
-async function runTool(name: string, input: any): Promise<string> {
+// this is the real runner, it talks to the internet
+export const realRunTool: ToolRunner = async (name, input) => {
     console.log(`Calling ${name}`, input);
+
+    // we check the tool name first, so we don't call the API for nothing
+    if (name !== "get_weather" && name !== "get_time") return "Unknown tool";
 
     const place = await findCity(input.city);
     if (!place) return `City not found: ${input.city}`;
@@ -45,28 +62,32 @@ async function runTool(name: string, input: any): Promise<string> {
         return `It is ${data.current.temperature_2m}°C in ${place.name}`;
     }
 
-    if (name === "get_time") {
-        const time = new Date().toLocaleTimeString("en-US", {
-            timeZone: place.timezone,
-            hour: "2-digit",
-            minute: "2-digit",
-        });
-        return `It is ${time} in ${place.name}`;
-    }
+    const time = new Date().toLocaleTimeString("en-US", {
+        timeZone: place.timezone,
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+    return `It is ${time} in ${place.name}`;
+};
 
-    return "Unknown tool";
-}
+export async function runAgent(
+    question: string,
+    options: { system: string; runTool?: ToolRunner }
+): Promise<AgentResult> {
+    // in the tests we pass a fake runner, in real life we use the real one
+    const runTool = options.runTool ?? realRunTool;
 
-async function runAgent(question: string) {
     const messages: Anthropic.MessageParam[] = [
         { role: "user", content: question },
     ];
+    const toolCalls: ToolCall[] = [];
 
     // we keep looping until the model don't need any tool anymore
-    for (let step = 0; step < 5; step++) {
+    for (let step = 1; step <= 5; step++) {
         const response = await client.messages.create({
             model: "claude-sonnet-5-5",
             max_tokens: 1024,
+            system: options.system,
             tools,
             messages,
         });
@@ -78,13 +99,19 @@ async function runAgent(question: string) {
             // uncomment this line to see the full conversation
             // console.log(JSON.stringify(messages, null, 2));
             const text = response.content.find((b) => b.type === "text");
-            return text?.type === "text" ? text.text : "";
+            return {
+                answer: text?.type === "text" ? text.text : "",
+                toolCalls,
+                steps: step,
+                stoppedEarly: false,
+            };
         }
 
-        // the model asked for tools, so we run them and send back the results
+        // the model asked for tools, so we save each call, run it and send the result back
         const results: Anthropic.ToolResultBlockParam[] = [];
         for (const block of response.content) {
             if (block.type === "tool_use") {
+                toolCalls.push({ name: block.name, input: block.input });
                 results.push({
                     type: "tool_result",
                     tool_use_id: block.id,
@@ -96,7 +123,5 @@ async function runAgent(question: string) {
         messages.push({ role: "user", content: results });
     }
 
-    return "Stopped: too many steps";
+    return { answer: "", toolCalls, steps: 5, stoppedEarly: true };
 }
-
-runAgent("What's the weather and the time in Tokyo?").then(console.log);

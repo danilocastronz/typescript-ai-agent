@@ -5,7 +5,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "tsx agent.ts",
+    "start": "tsx main.ts",
+    "eval": "tsx evals/run.ts",
     "typecheck": "tsc"
   },
   "dependencies": {
