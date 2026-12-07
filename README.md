@@ -19,7 +19,7 @@ The agent has two tools:
 ## Requirements
 
 - Node.js 20 or newer
-- A Claude API key from [platform.claude.com](https://platform.claude.com) (Settings → API keys)
+- A Claude API key from [platform.claude.com](https://platform.claude.com) (Settings → API keys), saved in a `.env` file (see `.env.example`). An exported `ANTHROPIC_API_KEY` also works
 
 ## Getting started
 
@@ -27,7 +27,7 @@ The agent has two tools:
 git clone https://github.com/danilocastronz/typescript-ai-agent.git
 cd typescript-ai-agent
 npm install
-export ANTHROPIC_API_KEY=your-key-here
+cp .env.example .env   # then put your API key inside
 npm start
 ```
 

@@ -4,6 +4,7 @@ node_modules/
 # secrets, never push your API key
 .env
 .env.*
+!.env.example
 
 # build output
 dist/

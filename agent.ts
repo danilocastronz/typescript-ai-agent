@@ -1,3 +1,5 @@
+// this loads the variables from the .env file, like ANTHROPIC_API_KEY
+import "dotenv/config";
 import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic();
