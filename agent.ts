@@ -29,8 +29,8 @@ const tools: Anthropic.Tool[] = [
 // a tool runner receives the tool name and the input, and gives back text
 export type ToolRunner = (name: string, input: any) => Promise<string>;
 
-// this is what we keep about each tool the model asked for
-export type ToolCall = { name: string; input: any };
+// this is what we keep about each tool the model asked for, now with the output too
+export type ToolCall = { name: string; input: any; output: string };
 
 // now the agent gives back more than the answer, we need this to test it
 export type AgentResult = {
@@ -113,11 +113,12 @@ export async function runAgent(
         const results: Anthropic.ToolResultBlockParam[] = [];
         for (const block of response.content) {
             if (block.type === "tool_use") {
-                toolCalls.push({ name: block.name, input: block.input });
+                const output = await runTool(block.name, block.input);
+                toolCalls.push({ name: block.name, input: block.input, output });
                 results.push({
                     type: "tool_result",
                     tool_use_id: block.id,
-                    content: await runTool(block.name, block.input),
+                    content: output,
                 });
             }
         }

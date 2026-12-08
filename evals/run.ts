@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { runAgent } from "../agent.js";
 import type { AgentResult, ToolRunner } from "../agent.js";
 import { loadPrompt } from "../prompt.js";
+import { judgeResult } from "../judge.js";
 
 type Case = {
   id: string;
@@ -10,6 +11,7 @@ type Case = {
   mustInclude: string[];
   mustNotInclude: string[];
   maxSteps: number;
+  criteria?: string[];
 };
 
 // how many times we run each case, the model can answer different each time
@@ -70,6 +72,13 @@ function check(c: Case, result: AgentResult): string[] {
   return problems;
 }
 
+// first the cheap checks, the judge only runs if they pass, so we save time and money
+async function grade(c: Case, result: AgentResult): Promise<string[]> {
+  const problems = check(c, result);
+  if (problems.length > 0 || !c.criteria) return problems;
+  return judgeResult(c.question, result, c.criteria);
+}
+
 async function main() {
   const cases: Case[] = JSON.parse(readFileSync("evals/golden.json", "utf-8"));
   let passed = 0;
@@ -83,9 +92,8 @@ async function main() {
       )
     );
 
-    const failures = results
-      .map((r) => check(c, r))
-      .filter((p) => p.length > 0);
+    const graded = await Promise.all(results.map((r) => grade(c, r)));
+    const failures = graded.filter((p) => p.length > 0);
     const ok = RUNS - failures.length;
     passed += ok;
     total += RUNS;
