@@ -7,11 +7,10 @@
   "scripts": {
     "start": "tsx main.ts",
     "eval": "tsx evals/run.ts",
-    "typecheck": "tsc",
-    "eval:judge": "tsx evals/judge-check.ts"
+    "judge:test": "tsx evals/judge-test.ts",
+    "typecheck": "tsc"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.14.0",
     "dotenv": "^18.0.10"
   },
   "devDependencies": {

@@ -1,27 +1,36 @@
-// this loads the variables from the .env file, like ANTHROPIC_API_KEY
+// this loads the variables from the .env file, like NVIDIA_API_KEY
 import "dotenv/config";
-import Anthropic from "@anthropic-ai/sdk";
+import { chat } from "./nvidia.js";
+import type { Message, ToolDefinition } from "./nvidia.js";
 
-const client = new Anthropic();
+// the agent is a small open model from NVIDIA, you can change it in the .env file
+const AGENT_MODEL = process.env.AGENT_MODEL ?? "nvidia/nemotron-3.5-bolt-e4b";
 
 // now we have two tools, the model can use one, both or none
-const tools: Anthropic.Tool[] = [
+// the shape is a little different from the Anthropic one: "parameters" and not "input_schema"
+const tools: ToolDefinition[] = [
     {
-        name: "get_weather",
-        description: "Get the current temperature for a city",
-        input_schema: {
-            type: "object",
-            properties: { city: { type: "string" } },
-            required: ["city"],
+        type: "function",
+        function: {
+            name: "get_weather",
+            description: "Get the current temperature for a city",
+            parameters: {
+                type: "object",
+                properties: { city: { type: "string" } },
+                required: ["city"],
+            },
         },
     },
     {
-        name: "get_time",
-        description: "Get the current local time for a city",
-        input_schema: {
-            type: "object",
-            properties: { city: { type: "string" } },
-            required: ["city"],
+        type: "function",
+        function: {
+            name: "get_time",
+            description: "Get the current local time for a city",
+            parameters: {
+                type: "object",
+                properties: { city: { type: "string" } },
+                required: ["city"],
+            },
         },
     },
 ];
@@ -30,6 +39,7 @@ const tools: Anthropic.Tool[] = [
 export type ToolRunner = (name: string, input: any) => Promise<string>;
 
 // this is what we keep about each tool the model asked for, now with the output too
+// the judge needs the output to know what is true
 export type ToolCall = { name: string; input: any; output: string };
 
 // now the agent gives back more than the answer, we need this to test it
@@ -79,30 +89,29 @@ export async function runAgent(
     // in the tests we pass a fake runner, in real life we use the real one
     const runTool = options.runTool ?? realRunTool;
 
-    const messages: Anthropic.MessageParam[] = [
+    // here the system prompt is the first message, it is not a separate field
+    const messages: Message[] = [
+        { role: "system", content: options.system },
         { role: "user", content: question },
     ];
     const toolCalls: ToolCall[] = [];
 
     // we keep looping until the model don't need any tool anymore
     for (let step = 1; step <= 5; step++) {
-        const response = await client.messages.create({
-            model: "claude-sonnet-5-5",
-            max_tokens: 1024,
-            system: options.system,
-            tools,
+        const message = await chat({
+            model: AGENT_MODEL,
             messages,
+            tools,
         });
 
-        messages.push({ role: "assistant", content: response.content });
+        messages.push(message);
 
         // no tool asked, so the model has the final answer
-        if (response.stop_reason !== "tool_use") {
+        if (!message.tool_calls) {
             // uncomment this line to see the full conversation
             // console.log(JSON.stringify(messages, null, 2));
-            const text = response.content.find((b) => b.type === "text");
             return {
-                answer: text?.type === "text" ? text.text : "",
+                answer: message.content ?? "",
                 toolCalls,
                 steps: step,
                 stoppedEarly: false,
@@ -110,20 +119,26 @@ export async function runAgent(
         }
 
         // the model asked for tools, so we save each call, run it and send the result back
-        const results: Anthropic.ToolResultBlockParam[] = [];
-        for (const block of response.content) {
-            if (block.type === "tool_use") {
-                const output = await runTool(block.name, block.input);
-                toolCalls.push({ name: block.name, input: block.input, output });
-                results.push({
-                    type: "tool_result",
-                    tool_use_id: block.id,
-                    content: output,
-                });
+        for (const call of message.tool_calls) {
+            // the arguments come as a JSON text, so we need to parse it first
+            let input: any = {};
+            let output: string;
+            try {
+                input = JSON.parse(call.function.arguments);
+                output = await runTool(call.function.name, input);
+            } catch {
+                // broken JSON from the model, we tell it and it can try again
+                output = "The arguments of the tool are not valid";
             }
-        }
 
-        messages.push({ role: "user", content: results });
+            toolCalls.push({ name: call.function.name, input, output });
+            // each result is its own message, with the id of the call it answers
+            messages.push({
+                role: "tool",
+                tool_call_id: call.id,
+                content: output,
+            });
+        }
     }
 
     return { answer: "", toolCalls, steps: 5, stoppedEarly: true };

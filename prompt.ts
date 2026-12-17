@@ -12,12 +12,10 @@ export function renderPrompt(
 }
 
 // the prompts live in files, one file for each version
-// the name is "system" by default, the judge will use "judge"
 export function loadPrompt(
     version: string,
-    vars: Record<string, string>,
-    name = "system"
+    vars: Record<string, string>
 ): string {
-    const template = readFileSync(`prompts/${name}.${version}.md`, "utf-8");
+    const template = readFileSync(`prompts/system.${version}.md`, "utf-8");
     return renderPrompt(template, vars);
 }

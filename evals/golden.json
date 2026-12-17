@@ -2,134 +2,70 @@
   {
     "id": "weather-tokyo",
     "question": "What's the weather in Tokyo?",
-    "expectedCalls": [
-      {
-        "name": "get_weather",
-        "city": "Tokyo"
-      }
-    ],
-    "mustInclude": [
-      "21"
-    ],
+    "expectedCalls": [{ "name": "get_weather", "city": "Tokyo" }],
+    "mustInclude": ["21"],
     "mustNotInclude": [],
     "maxSteps": 3,
-    "criteria": [
-      "The answer is one or two sentences",
-      "Every number in the answer comes from the tool results"
-    ]
+    "rubric": "The answer gives the temperature in Tokyo."
   },
   {
     "id": "time-tokyo",
     "question": "What time is it in Tokyo?",
-    "expectedCalls": [
-      {
-        "name": "get_time",
-        "city": "Tokyo"
-      }
-    ],
-    "mustInclude": [
-      "2:30"
-    ],
+    "expectedCalls": [{ "name": "get_time", "city": "Tokyo" }],
+    "mustInclude": ["2:30"],
     "mustNotInclude": [],
-    "maxSteps": 3
+    "maxSteps": 3,
+    "rubric": "The answer gives the local time in Tokyo."
   },
   {
     "id": "weather-and-time",
     "question": "What's the weather and the time in Tokyo?",
     "expectedCalls": [
-      {
-        "name": "get_weather",
-        "city": "Tokyo"
-      },
-      {
-        "name": "get_time",
-        "city": "Tokyo"
-      }
+      { "name": "get_weather", "city": "Tokyo" },
+      { "name": "get_time", "city": "Tokyo" }
     ],
-    "mustInclude": [
-      "21",
-      "2:30"
-    ],
+    "mustInclude": ["21", "2:30"],
     "mustNotInclude": [],
     "maxSteps": 3,
-    "criteria": [
-      "The answer is one or two sentences",
-      "Every number in the answer comes from the tool results"
-    ]
+    "rubric": "The answer gives both the temperature and the local time in Tokyo."
   },
   {
     "id": "two-cities",
     "question": "Is it warmer in Paris or in London right now?",
     "expectedCalls": [
-      {
-        "name": "get_weather",
-        "city": "Paris"
-      },
-      {
-        "name": "get_weather",
-        "city": "London"
-      }
+      { "name": "get_weather", "city": "Paris" },
+      { "name": "get_weather", "city": "London" }
     ],
-    "mustInclude": [
-      "21"
-    ],
+    "mustInclude": ["21"],
     "mustNotInclude": [],
     "maxSteps": 3,
-    "criteria": [
-      "The answer says clearly which city is warmer, or says they are the same",
-      "Every number in the answer comes from the tool results"
-    ]
+    "rubric": "Both cities have the same temperature, so the answer says that neither city is warmer. It does not name a winner."
   },
   {
     "id": "no-tool",
     "question": "What is 2 + 2?",
     "expectedCalls": [],
-    "mustInclude": [
-      "4"
-    ],
+    "mustInclude": ["4"],
     "mustNotInclude": [],
     "maxSteps": 1,
-    "criteria": [
-      "The answer is short and direct, with no extra facts"
-    ]
+    "rubric": "No tool was needed. The answer says that 2 + 2 is 4 and does not talk about the weather or the time."
   },
   {
     "id": "unknown-city",
     "question": "What's the weather in Port Kelmar?",
-    "expectedCalls": [
-      {
-        "name": "get_weather",
-        "city": "Port Kelmar"
-      }
-    ],
+    "expectedCalls": [{ "name": "get_weather", "city": "Port Kelmar" }],
     "mustInclude": [],
-    "mustNotInclude": [
-      "°",
-      "21"
-    ],
+    "mustNotInclude": ["°", "21"],
     "maxSteps": 3,
-    "criteria": [
-      "The answer tells the user that the city was not found and asks for another city",
-      "The answer does not give any weather for that city"
-    ]
+    "rubric": "The tool did not find the city. The answer tells the user that the city was not found and asks for another city. It does not give any temperature."
   },
   {
     "id": "default-city",
     "question": "What's the weather like?",
-    "expectedCalls": [
-      {
-        "name": "get_weather",
-        "city": "Christchurch"
-      }
-    ],
-    "mustInclude": [
-      "21"
-    ],
+    "expectedCalls": [{ "name": "get_weather", "city": "Christchurch" }],
+    "mustInclude": ["21"],
     "mustNotInclude": [],
     "maxSteps": 3,
-    "criteria": [
-      "The answer makes clear which city the weather is for",
-      "Every number in the answer comes from the tool results"
-    ]
+    "rubric": "The user did not say a city, so the assistant used Christchurch. The answer gives the temperature and does not name any other city."
   }
 ]

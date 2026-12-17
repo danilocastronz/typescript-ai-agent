@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { runAgent } from "../agent.js";
 import type { AgentResult, ToolRunner } from "../agent.js";
 import { loadPrompt } from "../prompt.js";
-import { judgeResult } from "../judge.js";
+import { judge, formatToolResults } from "./judge.js";
 
 type Case = {
   id: string;
@@ -11,13 +11,15 @@ type Case = {
   mustInclude: string[];
   mustNotInclude: string[];
   maxSteps: number;
-  criteria?: string[];
+  rubric: string;
 };
 
 // how many times we run each case, the model can answer different each time
 const RUNS = Number(process.env.RUNS ?? 3);
 // below this pass rate the script exits with an error
 const THRESHOLD = Number(process.env.THRESHOLD ?? 0.9);
+// the judge is on by default, use JUDGE=0 to run only the cheap checks
+const USE_JUDGE = process.env.JUDGE !== "0";
 
 // the model can write "Tokyo" or "Tokyo, Japan", for us both are the same city
 function normalizeCity(city: unknown): string {
@@ -72,13 +74,6 @@ function check(c: Case, result: AgentResult): string[] {
   return problems;
 }
 
-// first the cheap checks, the judge only runs if they pass, so we save time and money
-async function grade(c: Case, result: AgentResult): Promise<string[]> {
-  const problems = check(c, result);
-  if (problems.length > 0 || !c.criteria) return problems;
-  return judgeResult(c.question, result, c.criteria);
-}
-
 async function main() {
   const cases: Case[] = JSON.parse(readFileSync("evals/golden.json", "utf-8"));
   let passed = 0;
@@ -92,8 +87,27 @@ async function main() {
       )
     );
 
-    const graded = await Promise.all(results.map((r) => grade(c, r)));
-    const failures = graded.filter((p) => p.length > 0);
+    // first the cheap checks, and then the judge, all the runs go at the same time
+    const problemLists = await Promise.all(
+      results.map(async (r) => {
+        const problems = check(c, r);
+
+        // we ask the judge only when the cheap checks passed, it is slower and it costs more
+        if (problems.length === 0 && USE_JUDGE) {
+          const verdict = await judge({
+            question: c.question,
+            answer: r.answer,
+            toolResults: formatToolResults(r.toolCalls),
+            rubric: c.rubric,
+          });
+          if (verdict.verdict === "FAIL") {
+            problems.push(`judge: ${verdict.reason}`);
+          }
+        }
+        return problems;
+      })
+    );
+    const failures = problemLists.filter((p) => p.length > 0);
     const ok = RUNS - failures.length;
     passed += ok;
     total += RUNS;
